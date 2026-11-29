@@ -72,14 +72,14 @@ select b.id as bt from public.bons_travail b join public.projets p on p.id = b.p
  where p.devis_id = '48000000-0000-0000-0000-000000000001' \gset
 set role authenticated;
 select test.comme('00000000-0000-0000-0000-00000000000c');
-select test.echec(format($$select public.hvac_planifier_bt(%L, '2026-11-20')$$, :'bt'), 'un vendeur ne planifie pas', 'réservée');
+select test.echec(format($$select public.hvac_planifier_bt(%L, '2037-11-20')$$, :'bt'), 'un vendeur ne planifie pas', 'réservée');
 select test.comme('00000000-0000-0000-0000-00000000000a');
-select test.echec(format($$select public.hvac_planifier_bt(%L, '2026-11-21')$$, :'bt'), 'journée non disponible du sous-traitant', 'pas disponible');
-select public.hvac_planifier_bt(:'bt', '2026-11-20', '08:00');
+select test.echec(format($$select public.hvac_planifier_bt(%L, '2037-11-21')$$, :'bt'), 'journée non disponible du sous-traitant', 'pas disponible');
+select public.hvac_planifier_bt(:'bt', '2037-11-20', '08:00');
 reset role;
-select test.ok((select statut = 'planifie' and prevu_le = '2026-11-20 08:00-05'::timestamptz from public.bons_travail where id = :'bt'),
+select test.ok((select statut = 'planifie' and prevu_le = '2037-11-20 08:00-05'::timestamptz from public.bons_travail where id = :'bt'),
                'planifié le 20 novembre à 8 h (confirmé automatiquement)');
-select test.ok((select p.installation_prevue_le = '2026-11-20 08:00-05'::timestamptz and p.solde_du_le is null
+select test.ok((select p.installation_prevue_le = '2037-11-20 08:00-05'::timestamptz and p.solde_du_le is null
                   from public.projets p join public.bons_travail b on b.projet_id = p.id where b.id = :'bt'),
                'projet financé par Financeit : date d''installation, aucun solde 72 h avant');
 select test.ok((select count(*) = 1 from public.notifications where destinataire_fournisseur_id = 'f2000000-0000-0000-0000-000000000001'),
