@@ -1057,3 +1057,16 @@ Format : contexte | décision | conséquences. Statut : `Acceptée`, `À confirm
 - **Sans base Supabase pour l'instant** : les pages se chargent, mais la connexion et les données répondent 503 (`config_manquante`) tant que `SUPABASE_URL` et `SUPABASE_ANON_KEY` ne sont pas saisies.
 - **Tâches planifiées en pause** (`regles-cron`, `photos-purge-cron`), pour ne pas facturer d'appels inutiles à l'équipe de Mike. On les réactive dans `netlify.toml` avec la base.
 - **Déploiement** : à partir d'une copie propre des fichiers commités (`git archive`). `.env` et les fichiers locaux ne partent jamais.
+
+## ADR-098 | Installation de la base par copier-coller
+- **Date** : 2026-11-02 | **Statut** : Préparée, pas encore exécutée.
+- Le connecteur Supabase demande une autorisation pour toute migration qui contient `drop` ou `delete`, et cette autorisation ne s'affichait pas sur l'appareil de Simon.
+- Les 47 migrations sont regroupées en 6 parties (`supabase/installation/`), testées sur Postgres 16, à coller dans le SQL Editor de Supabase.
+
+## ADR-099 | Rester connecté
+- **Date** : 2026-11-29 | **Statut** : Livrée.
+- **Décision de Simon** : pas de mot de passe à chaque visite, mais la connexion reste obligatoire. Sans elle, l'app ne sait pas qui voit quoi, et n'importe qui avec l'adresse verrait les clients (Loi 25).
+- **Comportement** :
+  - on se connecte une fois par appareil ;
+  - le cookie de refresh (HttpOnly, 30 jours) est renouvelé à chaque usage, donc la session ne tombe qu'après 30 jours sans visite ou à la déconnexion ;
+  - si le jeton d'accès (1 heure) expire pendant qu'une page reste ouverte, `appel` renouvelle la session une fois par `session-me`, puis refait l'appel, au lieu d'afficher « Non connecté ».

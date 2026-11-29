@@ -4,13 +4,24 @@
 
 let courant = null;
 
-async function appel(fn, options = {}) {
-  const r = await fetch(`/.netlify/functions/${fn}${options.query || ''}`, {
+// Rester connecté (ADR-099) : le jeton d'accès vit une heure, le cookie de refresh 30 jours (renouvelé à chaque usage).
+// Si un appel répond 401 parce que le jeton a expiré pendant que la page était ouverte, on renouvelle la session
+// une fois (session-me lit le cookie de refresh) et on refait l'appel, sans renvoyer à la page de connexion.
+async function envoyer(fn, options) {
+  return fetch(`/.netlify/functions/${fn}${options.query || ''}`, {
     method: options.method || 'GET',
     credentials: 'same-origin',
     headers: options.body ? { 'Content-Type': 'application/json' } : {},
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
+}
+
+async function appel(fn, options = {}) {
+  let r = await envoyer(fn, options);
+  if (r.status === 401 && !fn.startsWith('session-')) {
+    const renouvelee = await envoyer('session-me', {}).catch(() => null);
+    if (renouvelee?.ok) r = await envoyer(fn, options);
+  }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(data?.error?.message || `Erreur ${r.status}`), { status: r.status, code: data?.error?.code });
   return data;
