@@ -1057,3 +1057,24 @@ Format : contexte | décision | conséquences. Statut : `Acceptée`, `À confirm
 - **Sans base Supabase pour l'instant** : les pages se chargent, mais la connexion et les données répondent 503 (`config_manquante`) tant que `SUPABASE_URL` et `SUPABASE_ANON_KEY` ne sont pas saisies.
 - **Tâches planifiées en pause** (`regles-cron`, `photos-purge-cron`), pour ne pas facturer d'appels inutiles à l'équipe de Mike. On les réactive dans `netlify.toml` avec la base.
 - **Déploiement** : à partir d'une copie propre des fichiers commités (`git archive`). `.env` et les fichiers locaux ne partent jamais.
+
+## ADR-098 | Installation de la base par copier-coller
+- **Date** : 2026-11-02 | **Statut** : Préparée, pas encore exécutée.
+- Le connecteur Supabase demande une autorisation pour toute migration qui contient `drop` ou `delete`, et cette autorisation ne s'affichait pas sur l'appareil de Simon.
+- Les 47 migrations sont regroupées en 6 parties (`supabase/installation/`), testées sur Postgres 16, à coller dans le SQL Editor de Supabase.
+
+## ADR-099 | Rester connecté
+- **Date** : 2026-11-29 | **Statut** : Livrée.
+- **Décision de Simon** : pas de mot de passe à chaque visite, mais la connexion reste obligatoire. Sans elle, l'app ne sait pas qui voit quoi, et n'importe qui avec l'adresse verrait les clients (Loi 25).
+- **Comportement** :
+  - on se connecte une fois par appareil ;
+  - le cookie de refresh (HttpOnly, 30 jours) est renouvelé à chaque usage, donc la session ne tombe qu'après 30 jours sans visite ou à la déconnexion ;
+  - si le jeton d'accès (1 heure) expire pendant qu'une page reste ouverte, `appel` renouvelle la session une fois par `session-me`, puis refait l'appel, au lieu d'afficher « Non connecté ».
+
+## ADR-100 | Accès direct au site, sans connexion (démo)
+- **Date** : 2026-11-29 | **Statut** : Livrée.
+- **Demande de Simon** : « Fais juste retirer le courriel puis le mot de passe du site. Je veux juste pouvoir, quand je clique dessus, y avoir accès tout de suite. »
+- **Ce qui est servi** : la base Supabase n'est pas en marche (bloquée par la limite de projets gratuits). Sans base, la vraie app ne peut rien afficher. `belleflammehvac.netlify.app` sert donc la démo (données fictives, faux serveur, rien n'est sauvegardé), sur toutes les adresses.
+- **Comment** : Netlify construit la démo (`npm run demo`) et la copie en `public/demo.html`. Une redirection `/*` vers `/demo.html` (status 200, force) s'applique à toutes les pages ; les fonctions ne sont pas touchées.
+- **Sécurité** : la politique CSP permet les scripts et styles intégrés, et `frame-ancestors 'self'`, parce que la démo est un seul fichier qui s'affiche dans un cadre. Aucune donnée réelle n'y est.
+- **Retour à la vraie app** (quand la base est prête) : retirer la commande de build et la redirection, et resserrer la CSP. Les clients réels ne seront jamais servis sans connexion (Loi 25).

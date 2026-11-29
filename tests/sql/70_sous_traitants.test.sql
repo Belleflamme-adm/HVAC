@@ -46,16 +46,16 @@ select test.echec($$insert into public.principaux_municipalites(municipalite_cod
 
 -- Disponibilités
 insert into public.disponibilites_sous_traitants(fournisseur_id, jour, statut) values
-  ('f2000000-0000-0000-0000-000000000001', '2026-11-20', 'disponible'),
-  ('f2000000-0000-0000-0000-000000000001', '2026-11-21', 'indisponible');
+  ('f2000000-0000-0000-0000-000000000001', '2037-11-20', 'disponible'),
+  ('f2000000-0000-0000-0000-000000000001', '2037-11-21', 'indisponible');
 select test.ok((select count(*) = 2 from public.disponibilites_sous_traitants), 'sous-traitant : inscrit ses disponibilités');
-select test.echec($$insert into public.disponibilites_sous_traitants(fournisseur_id, jour, statut) values ('f2000000-0000-0000-0000-000000000002','2026-11-20','disponible')$$,
+select test.echec($$insert into public.disponibilites_sous_traitants(fournisseur_id, jour, statut) values ('f2000000-0000-0000-0000-000000000002','2037-11-20','disponible')$$,
                   'sous-traitant : disponibilités d''un autre');
 
 -- Vendeur : lit, n'écrit pas
 select test.comme('00000000-0000-0000-0000-00000000000c');
 select test.ok((select count(*) = 2 from public.disponibilites_sous_traitants), 'vendeur : lit les disponibilités');
-select test.echec($$insert into public.disponibilites_sous_traitants(fournisseur_id, jour, statut) values ('f2000000-0000-0000-0000-000000000001','2026-11-22','disponible')$$,
+select test.echec($$insert into public.disponibilites_sous_traitants(fournisseur_id, jour, statut) values ('f2000000-0000-0000-0000-000000000001','2037-11-22','disponible')$$,
                   'vendeur : n''inscrit pas les disponibilités d''un sous-traitant');
 select test.ok((select count(*) = 1 from public.hvac_sous_traitants_pour('T0002')), 'liste des sous-traitants qui desservent une ville');
 select test.ok((select supplement_cents = 15000 from public.hvac_sous_traitants_pour('T0002')), 'ville avec supplément : 150 $');
