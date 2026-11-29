@@ -1070,3 +1070,11 @@ Format : contexte | décision | conséquences. Statut : `Acceptée`, `À confirm
   - on se connecte une fois par appareil ;
   - le cookie de refresh (HttpOnly, 30 jours) est renouvelé à chaque usage, donc la session ne tombe qu'après 30 jours sans visite ou à la déconnexion ;
   - si le jeton d'accès (1 heure) expire pendant qu'une page reste ouverte, `appel` renouvelle la session une fois par `session-me`, puis refait l'appel, au lieu d'afficher « Non connecté ».
+
+## ADR-100 | Accès direct au site, sans connexion (démo)
+- **Date** : 2026-11-29 | **Statut** : Livrée.
+- **Demande de Simon** : « Fais juste retirer le courriel puis le mot de passe du site. Je veux juste pouvoir, quand je clique dessus, y avoir accès tout de suite. »
+- **Ce qui est servi** : la base Supabase n'est pas en marche (bloquée par la limite de projets gratuits). Sans base, la vraie app ne peut rien afficher. `belleflammehvac.netlify.app` sert donc la démo (données fictives, faux serveur, rien n'est sauvegardé), sur toutes les adresses.
+- **Comment** : Netlify construit la démo (`npm run demo`) et la copie en `public/demo.html`. Une redirection `/*` vers `/demo.html` (status 200, force) s'applique à toutes les pages ; les fonctions ne sont pas touchées.
+- **Sécurité** : la politique CSP permet les scripts et styles intégrés, et `frame-ancestors 'self'`, parce que la démo est un seul fichier qui s'affiche dans un cadre. Aucune donnée réelle n'y est.
+- **Retour à la vraie app** (quand la base est prête) : retirer la commande de build et la redirection, et resserrer la CSP. Les clients réels ne seront jamais servis sans connexion (Loi 25).

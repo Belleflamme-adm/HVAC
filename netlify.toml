@@ -4,6 +4,9 @@
 [build]
   publish = "public"
   functions = "netlify/functions"
+  # Accès direct sans connexion (ADR-100, demande de Simon) : on construit la démo (données fictives, faux serveur)
+  # et toutes les pages l'affichent. Pour revenir à la vraie app : retirer cette commande et la redirection plus bas.
+  command = "npm run demo && cp demo-build/hvac-test.html public/demo.html"
 
 [functions]
   node_bundler = "esbuild"
@@ -23,6 +26,14 @@
   functions = "netlify/functions"
   port = 8888
 
+# Accès direct (ADR-100) : toute adresse du site affiche la démo, sans page de connexion. Les fonctions
+# (/.netlify/functions/*) ne sont pas touchées.
+[[redirects]]
+  from = "/*"
+  to = "/demo.html"
+  status = 200
+  force = true
+
 # Le service worker ne doit jamais être mis en cache par le CDN.
 [[headers]]
   for = "/sw.js"
@@ -34,6 +45,8 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    X-Frame-Options = "DENY"
+    X-Frame-Options = "SAMEORIGIN"
     Permissions-Policy = "camera=(self), geolocation=(self), microphone=()"
-    Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob: https://*.supabase.co; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    # Mode démo (ADR-100) : la démo est un seul fichier avec scripts et styles intégrés, affichée dans un cadre
+    # de la même page. À resserrer (sans 'unsafe-inline', frame-ancestors 'none', DENY) au retour de la vraie app.
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self'; frame-src 'self' blob: data:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
